@@ -356,4 +356,1455 @@
     <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs animate-modal-bg" onclick="closeEventModal()"></div>
     <div class="relative w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-modal-panel max-h-[92dvh] flex flex-col">
       <!-- ヘッダー -->
-      <div class="px-5 py-4 border-b border-slate-100 dark:border-s
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+        <h3 id="event-modal-title" class="text-base font-bold text-slate-900 dark:text-white">予定を追加</h3>
+        <button onclick="closeEventModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- フォーム本体 -->
+      <form id="event-form" onsubmit="saveEventFromModal(event)" class="p-5 space-y-4 overflow-y-auto">
+        <input type="hidden" id="event-id">
+
+        <!-- タイトル -->
+        <div>
+          <label for="event-title" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">タイトル <span class="text-rose-500">*</span></label>
+          <input type="text" id="event-title" required placeholder="例：朝のルーティン、企画書作成"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all">
+        </div>
+
+        <!-- 日付 -->
+        <div>
+          <label for="event-date" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">日付</label>
+          <input type="date" id="event-date" required
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all">
+        </div>
+
+        <!-- 開始・終了時刻 -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="event-start" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">開始時刻</label>
+            <input type="time" id="event-start" required step="60" onchange="updateDurationPreview()"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent">
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="event-end" class="text-xs font-semibold text-slate-500 dark:text-slate-400">終了時刻</label>
+              <span id="event-duration-preview" class="text-[11px] font-medium text-brand-600 dark:text-brand-400"></span>
+            </div>
+            <input type="time" id="event-end" required step="60" onchange="updateDurationPreview()"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-sm font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent">
+          </div>
+        </div>
+
+        <!-- 所要時間クイックボタン -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-[11px] text-slate-400 mr-1">所要時間:</span>
+          <button type="button" onclick="setDurationFromStart(5)" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-100 dark:hover:bg-brand-900/40 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-brand-700 dark:hover:text-brand-300 transition-colors">+5分</button>
+          <button type="button" onclick="setDurationFromStart(15)" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-100 dark:hover:bg-brand-900/40 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-brand-700 dark:hover:text-brand-300 transition-colors">+15分</button>
+          <button type="button" onclick="setDurationFromStart(30)" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-100 dark:hover:bg-brand-900/40 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-brand-700 dark:hover:text-brand-300 transition-colors">+30分</button>
+          <button type="button" onclick="setDurationFromStart(60)" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-100 dark:hover:bg-brand-900/40 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-brand-700 dark:hover:text-brand-300 transition-colors">+1時間</button>
+        </div>
+
+        <!-- カラータグ -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">カラー</label>
+          <div class="flex items-center gap-2.5" id="color-picker">
+            <!-- JSで生成 -->
+          </div>
+          <input type="hidden" id="event-color" value="blue">
+        </div>
+
+        <!-- メモ -->
+        <div>
+          <label for="event-memo" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">メモ</label>
+          <textarea id="event-memo" rows="2" placeholder="詳細やURL、持ち物など..."
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent resize-none"></textarea>
+        </div>
+
+        <!-- 完了フラグ -->
+        <label class="flex items-center gap-2.5 cursor-pointer py-1">
+          <input type="checkbox" id="event-completed" class="w-4.5 h-4.5 rounded-md border-slate-300 text-emerald-600 focus:ring-emerald-500">
+          <span class="text-sm font-medium text-slate-700 dark:text-slate-300">完了済みにする</span>
+        </label>
+
+        <!-- フッターボタン -->
+        <div class="pt-2 flex items-center justify-between gap-2">
+          <button type="button" id="event-delete-btn" onclick="deleteEventFromModal()" class="hidden px-3.5 py-2.5 rounded-xl text-sm font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40 transition-colors items-center gap-1.5">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>削除</span>
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeEventModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+              キャンセル
+            </button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm shadow-brand-600/25 transition-all">
+              保存する
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：日の複製 ==================== -->
+  <div id="copy-day-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs animate-modal-bg" onclick="closeCopyDayModal()"></div>
+    <div class="relative w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-modal-panel p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <i data-lucide="copy" class="w-4.5 h-4.5 text-brand-500"></i>
+          この日の予定を複製
+        </h3>
+        <button onclick="closeCopyDayModal()" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4.5 h-4.5"></i>
+        </button>
+      </div>
+      <p id="copy-day-desc" class="text-xs text-slate-500 dark:text-slate-400"></p>
+      <div>
+        <label for="copy-target-date" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">コピー先の日付</label>
+        <input type="date" id="copy-target-date" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+        <div class="mt-2 flex gap-1.5">
+          <button type="button" onclick="setCopyTargetOffset(1)" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-brand-100 dark:hover:bg-brand-900/40">翌日</button>
+          <button type="button" onclick="setCopyTargetOffset(7)" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-brand-100 dark:hover:bg-brand-900/40">1週間後</button>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400">コピー方法</label>
+        <label class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
+          <input type="radio" name="copy-mode" value="append" checked class="text-brand-600 focus:ring-brand-500">
+          <span>追記する（既存の予定を残す）</span>
+        </label>
+        <label class="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
+          <input type="radio" name="copy-mode" value="replace" class="text-brand-600 focus:ring-brand-500">
+          <span>上書きする（既存の予定を削除）</span>
+        </label>
+      </div>
+      <label class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 cursor-pointer">
+        <input type="checkbox" id="copy-reset-completed" checked class="rounded text-brand-600 focus:ring-brand-500">
+        <span>完了チェックをリセットする</span>
+      </label>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeCopyDayModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">キャンセル</button>
+        <button onclick="executeCopyDay()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">複製する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：テンプレート管理 ==================== -->
+  <div id="template-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs animate-modal-bg" onclick="closeTemplateModal()"></div>
+    <div class="relative w-full sm:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-modal-panel max-h-[88dvh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+          <i data-lucide="layout-template" class="w-4.5 h-4.5 text-brand-500"></i>
+          テンプレート管理
+        </h3>
+        <button onclick="closeTemplateModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4.5 h-4.5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-5 overflow-y-auto">
+        <!-- 現在の予定を保存 -->
+        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 space-y-2.5">
+          <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">現在表示中の日の予定を保存</label>
+          <div class="flex gap-2">
+            <input type="text" id="template-name-input" placeholder="例：平日ルーティン、集中デイ"
+              class="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <button onclick="saveCurrentDayAsTemplate()" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shrink-0">保存</button>
+          </div>
+        </div>
+
+        <!-- 保存済み一覧 -->
+        <div>
+          <h4 class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2.5">保存済みテンプレート</h4>
+          <div id="template-list" class="space-y-2">
+            <!-- JSで生成 -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル：汎用確認ダイアログ ==================== -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs animate-modal-bg" onclick="closeConfirmModal(false)"></div>
+    <div class="relative w-full max-w-xs bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 animate-modal-panel">
+      <h3 id="confirm-title" class="text-base font-bold text-slate-900 dark:text-white">確認</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="closeConfirmModal(false)" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">キャンセル</button>
+        <button id="confirm-ok-btn" onclick="closeConfirmModal(true)" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">実行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== トースト通知 ==================== -->
+  <div id="toast-container" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] pointer-events-none"></div>
+
+  <!-- ==================== アプリケーションロジック ==================== -->
+  <script>
+    // =========================================================================
+    // 定数・設定
+    // =========================================================================
+    const STORAGE_KEYS = {
+      EVENTS: 'minuteflow_events_v1',
+      TEMPLATES: 'minuteflow_templates_v1',
+      THEME: 'minuteflow_theme_v1',
+      ZOOM: 'minuteflow_zoom_v1',
+    };
+
+    const ZOOM_CONFIG = {
+      standard: { label: '標準', pxPerMin: 1.5, clickSnap: 15, dragSnap: 5, minorStep: 15, majorStep: 60 },
+      detail:   { label: '詳細', pxPerMin: 4,   clickSnap: 5,  dragSnap: 1, minorStep: 5,  majorStep: 60 },
+      ultra:    { label: '超詳細', pxPerMin: 10, clickSnap: 1,  dragSnap: 1, minorStep: 1,  majorStep: 60 },
+    };
+
+    const COLORS = {
+      blue:    { name: 'ブルー',     dot: 'bg-blue-500',    bg: 'bg-blue-50/95 dark:bg-blue-950/60',       border: 'border-blue-500',    text: 'text-blue-900 dark:text-blue-100',       sub: 'text-blue-700/80 dark:text-blue-300/80',       ring: 'ring-blue-500' },
+      emerald: { name: 'エメラルド', dot: 'bg-emerald-500', bg: 'bg-emerald-50/95 dark:bg-emerald-950/60', border: 'border-emerald-500', text: 'text-emerald-900 dark:text-emerald-100', sub: 'text-emerald-700/80 dark:text-emerald-300/80', ring: 'ring-emerald-500' },
+      amber:   { name: 'アンバー',   dot: 'bg-amber-500',   bg: 'bg-amber-50/95 dark:bg-amber-950/60',     border: 'border-amber-500',   text: 'text-amber-900 dark:text-amber-100',     sub: 'text-amber-700/80 dark:text-amber-300/80',     ring: 'ring-amber-500' },
+      rose:    { name: 'ローズ',     dot: 'bg-rose-500',    bg: 'bg-rose-50/95 dark:bg-rose-950/60',       border: 'border-rose-500',    text: 'text-rose-900 dark:text-rose-100',       sub: 'text-rose-700/80 dark:text-rose-300/80',       ring: 'ring-rose-500' },
+      purple:  { name: 'パープル',   dot: 'bg-purple-500',  bg: 'bg-purple-50/95 dark:bg-purple-950/60',   border: 'border-purple-500',  text: 'text-purple-900 dark:text-purple-100',   sub: 'text-purple-700/80 dark:text-purple-300/80',   ring: 'ring-purple-500' },
+      slate:   { name: 'スレート',   dot: 'bg-slate-500',   bg: 'bg-slate-100/95 dark:bg-slate-800/80',    border: 'border-slate-500',   text: 'text-slate-900 dark:text-slate-100',     sub: 'text-slate-600 dark:text-slate-400',           ring: 'ring-slate-500' },
+    };
+
+    const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+
+    // =========================================================================
+    // 状態 (State)
+    // =========================================================================
+    let state = {
+      selectedDate: formatDate(new Date()), // 'YYYY-MM-DD'
+      viewYear: new Date().getFullYear(),
+      viewMonth: new Date().getMonth(),     // 0-11
+      zoom: 'standard',
+      events: [],       // [{ id, date, title, startMin, endMin, color, memo, completed }]
+      templates: [],    // [{ id, name, items: [{ title, startMin, endMin, color, memo }] }]
+      mobileCalOpen: false,
+      confirmCallback: null,
+    };
+
+    // ドラッグ＆リサイズ状態
+    let dragState = null;
+
+    // =========================================================================
+    // ユーティリティ関数
+    // =========================================================================
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).substring(2, 8);
+    }
+
+    function formatDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function parseDate(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatTime(totalMin) {
+      const clamped = Math.max(0, Math.min(1439, Math.round(totalMin)));
+      const h = String(Math.floor(clamped / 60)).padStart(2, '0');
+      const m = String(clamped % 60).padStart(2, '0');
+      return `${h}:${m}`;
+    }
+
+    function formatTimeEnd(totalMin) {
+      // 24:00表現のサポート
+      const clamped = Math.max(0, Math.min(1440, Math.round(totalMin)));
+      if (clamped === 1440) return '23:59';
+      return formatTime(clamped);
+    }
+
+    function parseTime(str) {
+      if (!str) return 0;
+      const [h, m] = str.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function formatDuration(mins) {
+      if (mins <= 0) return '0分';
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      if (h === 0) return `${m}分`;
+      if (m === 0) return `${h}時間`;
+      return `${h}時間${m}分`;
+    }
+
+    function formatDateJapanese(dateStr, includeYear = true) {
+      const d = parseDate(dateStr);
+      const w = WEEKDAYS[d.getDay()];
+      if (includeYear) {
+        return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日（${w}）`;
+      }
+      return `${d.getMonth() + 1}月${d.getDate()}日（${w}）`;
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[m]);
+    }
+
+    function snapValue(val, step) {
+      return Math.round(val / step) * step;
+    }
+
+    // =========================================================================
+    // ストレージ・初期化
+    // =========================================================================
+    function loadData() {
+      try {
+        const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+        if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+        }
+        updateMetaThemeColor();
+
+        const savedZoom = localStorage.getItem(STORAGE_KEYS.ZOOM);
+        if (savedZoom && ZOOM_CONFIG[savedZoom]) {
+          state.zoom = savedZoom;
+        }
+
+        const rawEvents = localStorage.getItem(STORAGE_KEYS.EVENTS);
+        if (rawEvents !== null) {
+          state.events = JSON.parse(rawEvents);
+        } else {
+          // 初回起動時：今日のサンプル予定を配置
+          const today = formatDate(new Date());
+          state.events = [
+            { id: generateId(), date: today, title: '朝のルーティン・予定確認', startMin: 540, endMin: 555, color: 'emerald', memo: 'コーヒーを飲みながら今日のタスクを3つに絞る', completed: true },
+            { id: generateId(), date: today, title: '集中作業（資料作成）', startMin: 555, endMin: 640, color: 'blue', memo: '通知をオフにして一気に進める（85分）', completed: false },
+            { id: generateId(), date: today, title: '小休憩・ストレッチ', startMin: 640, endMin: 650, color: 'amber', memo: '目を休める・水分補給', completed: false },
+            { id: generateId(), date: today, title: 'メール返信・連絡チェック', startMin: 650, endMin: 675, color: 'purple', memo: '重要度順に処理', completed: false },
+          ];
+          saveEvents();
+        }
+
+        const rawTemplates = localStorage.getItem(STORAGE_KEYS.TEMPLATES);
+        if (rawTemplates) {
+          state.templates = JSON.parse(rawTemplates);
+        }
+      } catch (err) {
+        console.error('データの読み込みに失敗しました:', err);
+        showToast('データの読み込みに失敗しました', 'error');
+      }
+    }
+
+    function saveEvents() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(state.events));
+      } catch (err) {
+        showToast('保存に失敗しました（容量不足の可能性があります）', 'error');
+      }
+    }
+
+    function saveTemplates() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.TEMPLATES, JSON.stringify(state.templates));
+      } catch (err) {
+        showToast('テンプレートの保存に失敗しました', 'error');
+      }
+    }
+
+    // =========================================================================
+    // テーマ・UIヘルパー
+    // =========================================================================
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      const isDark = document.documentElement.classList.contains('dark');
+      localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+      updateMetaThemeColor();
+    }
+
+    function updateMetaThemeColor() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const meta = document.getElementById('meta-theme-color');
+      if (meta) meta.setAttribute('content', isDark ? '#0f172a' : '#2563eb');
+    }
+
+    function toggleHeaderMenu() {
+      document.getElementById('header-menu').classList.toggle('hidden');
+    }
+    function closeHeaderMenu() {
+      document.getElementById('header-menu').classList.add('hidden');
+    }
+
+    function toggleMobileCalendar() {
+      state.mobileCalOpen = !state.mobileCalOpen;
+      const wrapper = document.getElementById('mobile-calendar-wrapper');
+      const chevron = document.getElementById('mobile-cal-chevron');
+      if (state.mobileCalOpen) {
+        wrapper.style.maxHeight = '420px';
+        wrapper.style.opacity = '1';
+        chevron.style.transform = 'rotate(180deg)';
+      } else {
+        wrapper.style.maxHeight = '0px';
+        wrapper.style.opacity = '0';
+        chevron.style.transform = 'rotate(0deg)';
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const bgClass = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'success'
+        ? 'bg-emerald-600 text-white'
+        : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900';
+
+      container.innerHTML = `
+        <div class="px-4 py-2.5 rounded-2xl shadow-xl text-xs sm:text-sm font-semibold ${bgClass} whitespace-nowrap animate-toast">
+          ${escapeHtml(message)}
+        </div>
+      `;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        container.innerHTML = '';
+      }, 2400);
+    }
+
+    function openConfirmModal(title, message, okText = '実行', isDanger = true, callback) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const okBtn = document.getElementById('confirm-ok-btn');
+      okBtn.textContent = okText;
+      okBtn.className = isDanger
+        ? 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold'
+        : 'px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold';
+      state.confirmCallback = callback;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal(result) {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      if (result && typeof state.confirmCallback === 'function') {
+        state.confirmCallback();
+      }
+      state.confirmCallback = null;
+    }
+
+    // =========================================================================
+    // 日付ナビゲーション
+    // =========================================================================
+    function selectDate(dateStr, closeMobileCal = false) {
+      state.selectedDate = dateStr;
+      const d = parseDate(dateStr);
+      state.viewYear = d.getFullYear();
+      state.viewMonth = d.getMonth();
+      renderAll();
+      if (closeMobileCal && state.mobileCalOpen) {
+        toggleMobileCalendar();
+      }
+    }
+
+    function shiftSelectedDate(days) {
+      const d = parseDate(state.selectedDate);
+      d.setDate(d.getDate() + days);
+      selectDate(formatDate(d));
+    }
+
+    function goToToday() {
+      const today = formatDate(new Date());
+      selectDate(today);
+      scrollToNow(true);
+    }
+
+    function shiftViewMonth(delta) {
+      const d = new Date(state.viewYear, state.viewMonth + delta, 1);
+      state.viewYear = d.getFullYear();
+      state.viewMonth = d.getMonth();
+      renderCalendars();
+    }
+
+    // =========================================================================
+    // カレンダー描画
+    // =========================================================================
+    function buildCalendarHTML() {
+      const year = state.viewYear;
+      const month = state.viewMonth;
+      const todayStr = formatDate(new Date());
+
+      const firstDay = new Date(year, month, 1).getDay(); // 0=Sun
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const prevMonthDays = new Date(year, month, 0).getDate();
+
+      // 日付ごとのイベント色マップを作成
+      const dateColors = {};
+      for (const ev of state.events) {
+        if (!dateColors[ev.date]) dateColors[ev.date] = [];
+        dateColors[ev.date].push(ev.color || 'blue');
+      }
+
+      let html = `
+        <div class="select-none">
+          <div class="flex items-center justify-between mb-3 px-1">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">${year}年 ${month + 1}月</h3>
+            <div class="flex items-center gap-1">
+              <button onclick="shiftViewMonth(-1)" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors" aria-label="先月">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </button>
+              <button onclick="shiftViewMonth(1)" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors" aria-label="来月">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-7 text-center mb-1">
+            ${WEEKDAYS.map((w, i) => `
+              <div class="text-[11px] font-semibold py-1 ${i === 0 ? 'text-rose-500' : i === 6 ? 'text-blue-500' : 'text-slate-400 dark:text-slate-500'}">${w}</div>
+            `).join('')}
+          </div>
+          <div class="grid grid-cols-7 gap-y-1 text-center">
+      `;
+
+      const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+      for (let i = 0; i < totalCells; i++) {
+        let cellYear = year;
+        let cellMonth = month;
+        let dayNum;
+        let isCurrentMonth = true;
+
+        if (i < firstDay) {
+          dayNum = prevMonthDays - firstDay + 1 + i;
+          cellMonth = month - 1;
+          if (cellMonth < 0) { cellMonth = 11; cellYear--; }
+          isCurrentMonth = false;
+        } else if (i >= firstDay + daysInMonth) {
+          dayNum = i - (firstDay + daysInMonth) + 1;
+          cellMonth = month + 1;
+          if (cellMonth > 11) { cellMonth = 0; cellYear++; }
+          isCurrentMonth = false;
+        } else {
+          dayNum = i - firstDay + 1;
+        }
+
+        const cellDateStr = `${cellYear}-${String(cellMonth + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+        const isToday = cellDateStr === todayStr;
+        const isSelected = cellDateStr === state.selectedDate;
+        const dow = i % 7;
+
+        let textClass = '';
+        if (!isCurrentMonth) {
+          textClass = 'text-slate-300 dark:text-slate-700';
+        } else if (isSelected) {
+          textClass = 'text-white font-bold';
+        } else if (dow === 0) {
+          textClass = 'text-rose-600 dark:text-rose-400 font-medium';
+        } else if (dow === 6) {
+          textClass = 'text-blue-600 dark:text-blue-400 font-medium';
+        } else {
+          textClass = 'text-slate-700 dark:text-slate-200 font-medium';
+        }
+
+        let circleClass = 'w-8 h-8 mx-auto rounded-xl flex items-center justify-center text-xs transition-all';
+        if (isSelected) {
+          circleClass += ' bg-brand-600 shadow-sm shadow-brand-600/30';
+        } else if (isToday) {
+          circleClass += ' ring-2 ring-brand-500/70 bg-brand-50 dark:bg-brand-950/40 font-bold text-brand-700 dark:text-brand-300';
+        } else {
+          circleClass += ' group-hover:bg-slate-100 dark:group-hover:bg-slate-800';
+        }
+
+        const colors = dateColors[cellDateStr] || [];
+        let dotsHtml = '<div class="h-1.5 flex items-center justify-center gap-0.5 mt-0.5">';
+        if (colors.length > 0) {
+          const maxDots = 4;
+          const uniqueOrSliced = colors.slice(0, maxDots);
+          for (const c of uniqueOrSliced) {
+            const dotColor = COLORS[c] ? COLORS[c].dot : 'bg-blue-500';
+            dotsHtml += `<span class="w-1 h-1 rounded-full ${dotColor} ${!isCurrentMonth ? 'opacity-40' : ''}"></span>`;
+          }
+          if (colors.length > maxDots) {
+            dotsHtml += `<span class="text-[8px] leading-none text-slate-400 font-bold">+</span>`;
+          }
+        }
+        dotsHtml += '</div>';
+
+        html += `
+          <button onclick="selectDate('${cellDateStr}', true)" class="group py-0.5 flex flex-col items-center focus:outline-none">
+            <span class="${circleClass} ${isToday && !isSelected ? '' : textClass}">${dayNum}</span>
+            ${dotsHtml}
+          </button>
+        `;
+      }
+
+      html += '</div></div>';
+      return html;
+    }
+
+    function renderCalendars() {
+      const html = buildCalendarHTML();
+      document.getElementById('pc-calendar-container').innerHTML = html;
+      document.getElementById('mobile-calendar-container').innerHTML = html;
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // タイムライン・グリッド描画
+    // =========================================================================
+    function setZoom(zoomKey) {
+      if (!ZOOM_CONFIG[zoomKey] || state.zoom === zoomKey) return;
+
+      // 現在のスクロール中央時刻を記憶
+      const scrollEl = document.getElementById('timeline-scroll');
+      const oldPx = ZOOM_CONFIG[state.zoom].pxPerMin;
+      const centerMin = (scrollEl.scrollTop + scrollEl.clientHeight / 2) / oldPx;
+
+      state.zoom = zoomKey;
+      localStorage.setItem(STORAGE_KEYS.ZOOM, zoomKey);
+
+      renderZoomButtons();
+      renderTimelineGrid();
+      renderTimelineEvents();
+      updateNowLine();
+
+      // 中央時刻を維持してスクロール復元
+      const newPx = ZOOM_CONFIG[state.zoom].pxPerMin;
+      scrollEl.scrollTop = Math.max(0, centerMin * newPx - scrollEl.clientHeight / 2);
+    }
+
+    function renderZoomButtons() {
+      for (const key of Object.keys(ZOOM_CONFIG)) {
+        const btn = document.getElementById(`zoom-btn-${key}`);
+        if (!btn) continue;
+        if (key === state.zoom) {
+          btn.className = 'px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 text-brand-600 dark:text-brand-300 shadow-xs font-semibold transition-all';
+        } else {
+          btn.className = 'px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-all';
+        }
+      }
+    }
+
+    function renderTimelineGrid() {
+      const cfg = ZOOM_CONFIG[state.zoom];
+      const totalHeight = 1440 * cfg.pxPerMin;
+      document.getElementById('timeline-canvas').style.height = `${totalHeight}px`;
+
+      const labelsEl = document.getElementById('timeline-labels');
+      const linesEl = document.getElementById('timeline-grid-lines');
+
+      let labelsHtml = '';
+      let linesHtml = '';
+
+      for (let m = 0; m < 1440; m += cfg.minorStep) {
+        const top = m * cfg.pxPerMin;
+        const isHour = m % 60 === 0;
+        const isHalf = m % 30 === 0;
+        const isQuarter = m % 15 === 0;
+        const isFive = m % 5 === 0;
+
+        if (isHour) {
+          const hourStr = `${String(m / 60).padStart(2, '0')}:00`;
+          labelsHtml += `
+            <div class="absolute right-2 -translate-y-1/2 text-[11px] font-mono font-semibold text-slate-500 dark:text-slate-400 ${m === 0 ? 'translate-y-0.5' : ''}" style="top: ${top}px;">
+              ${hourStr}
+            </div>
+          `;
+          linesHtml += `<div class="absolute left-0 right-0 border-t border-slate-200 dark:border-slate-800" style="top: ${top}px;"></div>`;
+        } else if (state.zoom === 'standard') {
+          if (isHalf) {
+            linesHtml += `<div class="absolute left-0 right-0 border-t border-dashed border-slate-200/70 dark:border-slate-800/60" style="top: ${top}px;"></div>`;
+          } else if (isQuarter) {
+            linesHtml += `<div class="absolute left-0 right-0 border-t border-slate-100 dark:border-slate-800/30" style="top: ${top}px;"></div>`;
+          }
+        } else if (state.zoom === 'detail') {
+          if (isQuarter) {
+            labelsHtml += `<div class="absolute right-2 -translate-y-1/2 text-[10px] font-mono text-slate-400 dark:text-slate-500" style="top: ${top}px;">:${String(m % 60).padStart(2, '0')}</div>`;
+            linesHtml += `<div class="absolute left-0 right-0 border-t border-dashed border-slate-200 dark:border-slate-800/80" style="top: ${top}px;"></div>`;
+          } else if (isFive) {
+            linesHtml += `<div class="absolute left-0 right-0 border-t border-slate-100 dark:border-slate-800/40" style="top: ${top}px;"></div>`;
+          }
+        } else if (state.zoom === 'ultra') {
+          if (isFive) {
+            labelsHtml += `<div class="absolute right-2 -translate-y-1/2 text-[10px] font-mono text-slate-400 dark:text-slate-500" style="top: ${top}px;">:${String(m % 60).padStart(2, '0')}</div>`;
+            linesHtml += `<div class="absolute left-0 right-0 border-t border-slate-200/80 dark:border-slate-800/70" style="top: ${top}px;"></div>`;
+          } else {
+            linesHtml += `<div class="absolute left-0 right-0 border-t border-slate-100/80 dark:border-slate-800/25" style="top: ${top}px;"></div>`;
+          }
+        }
+      }
+
+      // 24:00 終端線
+      linesHtml += `<div class="absolute left-0 right-0 border-t border-slate-200 dark:border-slate-800" style="top: ${totalHeight}px;"></div>`;
+      labelsHtml += `<div class="absolute right-2 -translate-y-full text-[11px] font-mono font-semibold text-slate-400 dark:text-slate-500" style="top: ${totalHeight}px;">24:00</div>`;
+
+      labelsEl.innerHTML = labelsHtml;
+      linesEl.innerHTML = linesHtml;
+    }
+
+    // =========================================================================
+    // イベント重なり計算＆描画
+    // =========================================================================
+    function computeEventLayout(dayEvents) {
+      if (dayEvents.length === 0) return [];
+      const sorted = [...dayEvents].sort((a, b) => a.startMin - b.startMin || (b.endMin - b.startMin) - (a.endMin - a.startMin));
+      const laidOut = [];
+      let cluster = [];
+      let clusterEnd = -1;
+
+      const flushCluster = () => {
+        if (cluster.length === 0) return;
+        const columns = [];
+        for (const ev of cluster) {
+          let placed = false;
+          for (let c = 0; c < columns.length; c++) {
+            const last = columns[c][columns[c].length - 1];
+            if (last.endMin <= ev.startMin) {
+              columns[c].push(ev);
+              ev._col = c;
+              placed = true;
+              break;
+            }
+          }
+          if (!placed) {
+            ev._col = columns.length;
+            columns.push([ev]);
+          }
+        }
+        const totalCols = columns.length;
+        for (const ev of cluster) {
+          ev._totalCols = totalCols;
+          laidOut.push(ev);
+        }
+        cluster = [];
+        clusterEnd = -1;
+      };
+
+      for (const ev of sorted) {
+        const clone = { ...ev };
+        // 最低1分扱い
+        if (clone.endMin <= clone.startMin) clone.endMin = Math.min(1440, clone.startMin + 1);
+        if (cluster.length === 0) {
+          cluster.push(clone);
+          clusterEnd = clone.endMin;
+        } else if (clone.startMin < clusterEnd) {
+          cluster.push(clone);
+          clusterEnd = Math.max(clusterEnd, clone.endMin);
+        } else {
+          flushCluster();
+          cluster.push(clone);
+          clusterEnd = clone.endMin;
+        }
+      }
+      flushCluster();
+      return laidOut;
+    }
+
+    function renderTimelineEvents() {
+      const layer = document.getElementById('timeline-events-layer');
+      const dayEvents = state.events.filter(e => e.date === state.selectedDate);
+      const layoutEvents = computeEventLayout(dayEvents);
+      const pxPerMin = ZOOM_CONFIG[state.zoom].pxPerMin;
+
+      let html = '';
+      for (const ev of layoutEvents) {
+        const c = COLORS[ev.color] || COLORS.blue;
+        const duration = Math.max(1, ev.endMin - ev.startMin);
+        const top = ev.startMin * pxPerMin;
+        const rawHeight = duration * pxPerMin;
+        const height = Math.max(20, rawHeight - 1); // 視認性のため最低20px
+
+        const widthPct = 100 / ev._totalCols;
+        const leftPct = ev._col * widthPct;
+        const isCompact = height < 34;
+        const isMedium = height >= 34 && height < 56;
+        const timeStr = `${formatTime(ev.startMin)} - ${formatTimeEnd(ev.endMin)}`;
+        const completedClass = ev.completed ? 'opacity-60' : '';
+        const strikeClass = ev.completed ? 'line-through' : '';
+
+        html += `
+          <div class="event-card pointer-events-auto absolute rounded-xl border-l-4 ${c.border} ${c.bg} ${completedClass} shadow-xs hover:shadow-md transition-shadow overflow-hidden group cursor-pointer select-none"
+               data-id="${ev.id}"
+               style="top: ${top}px; height: ${height}px; left: calc(${leftPct}% + 1px); width: calc(${widthPct}% - 3px); z-index: 10;"
+               onpointerdown="handleCardPointerDown(event, '${ev.id}', 'move')"
+               onclick="handleCardClick(event, '${ev.id}')">
+
+            <div class="h-full flex flex-col ${isCompact ? 'justify-center px-2 py-0' : 'px-2.5 py-1.5'} pr-6 sm:pr-2.5 overflow-hidden">
+              ${isCompact ? `
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <button type="button" onclick="toggleEventComplete(event, '${ev.id}')" class="shrink-0 w-3.5 h-3.5 rounded flex items-center justify-center border ${ev.completed ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-current opacity-50 hover:opacity-100'}">
+                    ${ev.completed ? '<i data-lucide="check" class="w-2.5 h-2.5"></i>' : ''}
+                  </button>
+                  <span class="text-[11px] font-bold truncate ${c.text} ${strikeClass}">${escapeHtml(ev.title)}</span>
+                  <span class="text-[10px] font-mono shrink-0 ${c.sub} hidden sm:inline">${formatTime(ev.startMin)}</span>
+                </div>
+              ` : `
+                <div class="flex items-start gap-1.5 min-w-0">
+                  <button type="button" onclick="toggleEventComplete(event, '${ev.id}')" class="mt-0.5 shrink-0 w-4 h-4 rounded-md flex items-center justify-center border ${ev.completed ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-current opacity-40 hover:opacity-100'} transition-colors">
+                    ${ev.completed ? '<i data-lucide="check" class="w-3 h-3"></i>' : ''}
+                  </button>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-xs sm:text-[13px] font-bold leading-tight truncate ${c.text} ${strikeClass}">${escapeHtml(ev.title)}</div>
+                    <div class="text-[10px] sm:text-[11px] font-mono font-medium ${c.sub} mt-0.5 flex items-center gap-1.5">
+                      <span>${timeStr}</span>
+                      <span class="opacity-75">(${formatDuration(duration)})</span>
+                    </div>
+                  </div>
+                </div>
+                ${!isMedium && ev.memo ? `
+                  <p class="text-[11px] ${c.sub} mt-1 line-clamp-2 leading-snug pl-5.5">${escapeHtml(ev.memo)}</p>
+                ` : ''}
+              `}
+            </div>
+
+            <!-- スマホ用 移動ドラッグハンドル（誤スクロール防止） -->
+            <div class="sm:hidden absolute top-0 right-0 bottom-2 w-6 flex items-center justify-center opacity-40 active:opacity-100 touch-none cursor-grab"
+                 onpointerdown="handleCardPointerDown(event, '${ev.id}', 'move-handle')"
+                 onclick="event.stopPropagation()">
+              <i data-lucide="grip-vertical" class="w-3.5 h-3.5 ${c.sub}"></i>
+            </div>
+
+            <!-- 下端 リサイズハンドル -->
+            <div class="absolute left-0 right-0 bottom-0 h-2.5 cursor-ns-resize touch-none flex items-end justify-center pb-0.5 opacity-0 group-hover:opacity-100 sm:opacity-0 active:opacity-100 transition-opacity"
+                 onpointerdown="handleCardPointerDown(event, '${ev.id}', 'resize')"
+                 onclick="event.stopPropagation()">
+              <div class="w-8 h-1 rounded-full bg-current opacity-30 ${c.sub}"></div>
+            </div>
+          </div>
+        `;
+      }
+
+      layer.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // ドラッグ＆リサイズ処理（スマホスクロール保護付き）
+    // =========================================================================
+    let suppressNextClick = false;
+
+    function handleCardPointerDown(e, id, mode) {
+      // チェックボックスやボタンのクリックは除外
+      if (e.target.closest('button')) return;
+
+      // タッチ操作でカード本体を触った場合は、縦スクロールを優先するためドラッグ開始しない
+      if (mode === 'move' && e.pointerType !== 'mouse') return;
+
+      if (mode === 'resize' || mode === 'move-handle') {
+        e.stopPropagation();
+        e.preventDefault();
+      } else if (e.button !== 0) {
+        return; // 左クリックのみ
+      }
+
+      const ev = state.events.find(item => item.id === id);
+      if (!ev) return;
+
+      const cardEl = e.currentTarget.closest('.event-card');
+      const cfg = ZOOM_CONFIG[state.zoom];
+
+      dragState = {
+        id,
+        mode: mode === 'move-handle' ? 'move' : mode,
+        pointerId: e.pointerId,
+        startY: e.clientY,
+        origStart: ev.startMin,
+        origEnd: ev.endMin,
+        currStart: ev.startMin,
+        currEnd: ev.endMin,
+        pxPerMin: cfg.pxPerMin,
+        snap: cfg.dragSnap,
+        cardEl,
+        moved: false,
+      };
+
+      document.addEventListener('pointermove', handleGlobalPointerMove, { passive: false });
+      document.addEventListener('pointerup', handleGlobalPointerUp);
+      document.addEventListener('pointercancel', handleGlobalPointerUp);
+    }
+
+    function handleGlobalPointerMove(e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+
+      const dy = e.clientY - dragState.startY;
+      if (!dragState.moved && Math.abs(dy) < 4) return;
+
+      if (!dragState.moved) {
+        dragState.moved = true;
+        document.body.classList.add('select-none-all');
+        dragState.cardEl.style.zIndex = '40';
+        dragState.cardEl.classList.add('shadow-xl', 'ring-2', 'ring-brand-500/60', 'opacity-95');
+      }
+
+      e.preventDefault();
+
+      const deltaMin = snapValue(dy / dragState.pxPerMin, dragState.snap);
+      const duration = dragState.origEnd - dragState.origStart;
+
+      if (dragState.mode === 'move') {
+        let newStart = dragState.origStart + deltaMin;
+        newStart = Math.max(0, Math.min(1440 - duration, newStart));
+        dragState.currStart = newStart;
+        dragState.currEnd = newStart + duration;
+        dragState.cardEl.style.top = `${newStart * dragState.pxPerMin}px`;
+      } else if (dragState.mode === 'resize') {
+        let newEnd = dragState.origEnd + deltaMin;
+        newEnd = Math.max(dragState.origStart + 1, Math.min(1440, newEnd));
+        dragState.currEnd = newEnd;
+        const newHeight = Math.max(20, (newEnd - dragState.origStart) * dragState.pxPerMin - 1);
+        dragState.cardEl.style.height = `${newHeight}px`;
+      }
+
+      // ツールチップ更新
+      const tip = document.getElementById('drag-tooltip');
+      tip.textContent = `${formatTime(dragState.currStart)} - ${formatTimeEnd(dragState.currEnd)} (${formatDuration(dragState.currEnd - dragState.currStart)})`;
+      tip.style.left = `${e.clientX}px`;
+      tip.style.top = `${e.clientY - 14}px`;
+      tip.classList.remove('hidden');
+    }
+
+    function handleGlobalPointerUp(e) {
+      if (!dragState || e.pointerId !== dragState.pointerId) return;
+
+      document.removeEventListener('pointermove', handleGlobalPointerMove);
+      document.removeEventListener('pointerup', handleGlobalPointerUp);
+      document.removeEventListener('pointercancel', handleGlobalPointerUp);
+      document.body.classList.remove('select-none-all');
+      document.getElementById('drag-tooltip').classList.add('hidden');
+
+      if (dragState.moved) {
+        suppressNextClick = true;
+        setTimeout(() => { suppressNextClick = false; }, 100);
+
+        const ev = state.events.find(item => item.id === dragState.id);
+        if (ev && (ev.startMin !== dragState.currStart || ev.endMin !== dragState.currEnd)) {
+          ev.startMin = dragState.currStart;
+          ev.endMin = dragState.currEnd;
+          saveEvents();
+          renderTimelineEvents();
+          renderSummary();
+          showToast(`時刻を更新しました (${formatTime(ev.startMin)} - ${formatTimeEnd(ev.endMin)})`);
+        } else {
+          renderTimelineEvents();
+        }
+      }
+
+      dragState = null;
+    }
+
+    function handleCardClick(e, id) {
+      if (suppressNextClick || e.target.closest('button')) return;
+      e.stopPropagation();
+      openEventModal(id);
+    }
+
+    // タイムライン空き領域クリックで新規予定作成
+    function setupTimelineClickLayer() {
+      const clickLayer = document.getElementById('timeline-click-layer');
+      clickLayer.addEventListener('click', (e) => {
+        if (suppressNextClick) return;
+        const rect = clickLayer.getBoundingClientRect();
+        const y = e.clientY - rect.top;
+        const cfg = ZOOM_CONFIG[state.zoom];
+        let clickedMin = snapValue(y / cfg.pxPerMin, cfg.clickSnap);
+        clickedMin = Math.max(0, Math.min(1435, clickedMin));
+        const defaultDur = state.zoom === 'ultra' ? 15 : 30;
+        openEventModal(null, clickedMin, Math.min(1440, clickedMin + defaultDur));
+      });
+    }
+
+    // =========================================================================
+    // 現在時刻ライン
+    // =========================================================================
+    function updateNowLine() {
+      const nowLine = document.getElementById('now-line');
+      const now = new Date();
+      const todayStr = formatDate(now);
+
+      if (state.selectedDate !== todayStr) {
+        nowLine.classList.add('hidden');
+        return;
+      }
+
+      const mins = now.getHours() * 60 + now.getMinutes();
+      const pxPerMin = ZOOM_CONFIG[state.zoom].pxPerMin;
+      nowLine.style.top = `${mins * pxPerMin}px`;
+      document.getElementById('now-line-badge').textContent = formatTime(mins);
+      nowLine.classList.remove('hidden');
+    }
+
+    function scrollToNow(smooth = false) {
+      const scrollEl = document.getElementById('timeline-scroll');
+      const now = new Date();
+      const mins = now.getHours() * 60 + now.getMinutes();
+      const pxPerMin = ZOOM_CONFIG[state.zoom].pxPerMin;
+      const target = Math.max(0, mins * pxPerMin - scrollEl.clientHeight * 0.35);
+      scrollEl.scrollTo({ top: target, behavior: smooth ? 'smooth' : 'auto' });
+    }
+
+    // =========================================================================
+    // サマリー＆ヘッダー日付描画
+    // =========================================================================
+    function renderSummary() {
+      const dayEvents = state.events.filter(e => e.date === state.selectedDate);
+      const count = dayEvents.length;
+      const done = dayEvents.filter(e => e.completed).length;
+      const totalMins = dayEvents.reduce((acc, e) => acc + Math.max(0, e.endMin - e.startMin), 0);
+      const pct = count > 0 ? Math.round((done / count) * 100) : 0;
+
+      // PC
+      document.getElementById('pc-summary-date').textContent = formatDateJapanese(state.selectedDate, false);
+      document.getElementById('pc-stat-count').innerHTML = `${count}<span class="text-xs font-normal ml-0.5">件</span>`;
+      document.getElementById('pc-stat-done').innerHTML = `${done}<span class="text-xs font-normal ml-0.5">件</span>`;
+      document.getElementById('pc-stat-duration').textContent = formatDuration(totalMins);
+      document.getElementById('pc-stat-bar').style.width = `${pct}%`;
+
+      // Mobile
+      document.getElementById('mob-stat-count').textContent = count;
+      document.getElementById('mob-stat-done').textContent = done;
+      document.getElementById('mob-stat-duration').textContent = formatDuration(totalMins);
+
+      // 日付見出し
+      const isToday = state.selectedDate === formatDate(new Date());
+      document.getElementById('timeline-date-heading').textContent = formatDateJapanese(state.selectedDate, true);
+      document.getElementById('timeline-today-badge').classList.toggle('hidden', !isToday);
+      document.getElementById('mobile-date-title').textContent = formatDateJapanese(state.selectedDate, false);
+    }
+
+    function renderAll() {
+      renderCalendars();
+      renderSummary();
+      renderZoomButtons();
+      renderTimelineGrid();
+      renderTimelineEvents();
+      updateNowLine();
+    }
+
+    // =========================================================================
+    // 予定 CRUD モーダル
+    // =========================================================================
+    function renderColorPicker(selectedColor) {
+      const container = document.getElementById('color-picker');
+      container.innerHTML = Object.entries(COLORS).map(([key, c]) => `
+        <button type="button" onclick="selectEventColor('${key}')"
+          class="w-7 h-7 rounded-full ${c.dot} flex items-center justify-center transition-transform hover:scale-110 ${selectedColor === key ? 'ring-2 ring-offset-2 ring-offset-white dark:ring-offset-slate-900 ' + c.ring + ' scale-110' : ''}"
+          title="${c.name}">
+          ${selectedColor === key ? '<i data-lucide="check" class="w-3.5 h-3.5 text-white"></i>' : ''}
+        </button>
+      `).join('');
+      document.getElementById('event-color').value = selectedColor;
+      lucide.createIcons();
+    }
+
+    function selectEventColor(colorKey) {
+      renderColorPicker(colorKey);
+    }
+
+    function openEventModal(eventId = null, defaultStartMin = null, defaultEndMin = null) {
+      const modal = document.getElementById('event-modal');
+      const titleEl = document.getElementById('event-modal-title');
+      const deleteBtn = document.getElementById('event-delete-btn');
+
+      if (eventId) {
+        const ev = state.events.find(e => e.id === eventId);
+        if (!ev) return;
+        titleEl.textContent = '予定を編集';
+        document.getElementById('event-id').value = ev.id;
+        document.getElementById('event-title').value = ev.title;
+        document.getElementById('event-date').value = ev.date;
+        document.getElementById('event-start').value = formatTime(ev.startMin);
+        document.getElementById('event-end').value = formatTimeEnd(ev.endMin);
+        document.getElementById('event-memo').value = ev.memo || '';
+        document.getElementById('event-completed').checked = !!ev.completed;
+        renderColorPicker(ev.color || 'blue');
+        deleteBtn.classList.remove('hidden');
+        deleteBtn.classList.add('inline-flex');
+      } else {
+        titleEl.textContent = '予定を追加';
+        document.getElementById('event-id').value = '';
+        document.getElementById('event-title').value = '';
+        document.getElementById('event-date').value = state.selectedDate;
+
+        const now = new Date();
+        const fallbackStart = snapValue(now.getHours() * 60 + now.getMinutes(), 15);
+        const start = defaultStartMin !== null ? defaultStartMin : Math.min(1410, fallbackStart);
+        const end = defaultEndMin !== null ? defaultEndMin : Math.min(1440, start + 30);
+
+        document.getElementById('event-start').value = formatTime(start);
+        document.getElementById('event-end').value = formatTimeEnd(end);
+        document.getElementById('event-memo').value = '';
+        document.getElementById('event-completed').checked = false;
+        renderColorPicker('blue');
+        deleteBtn.classList.add('hidden');
+        deleteBtn.classList.remove('inline-flex');
+      }
+
+      updateDurationPreview();
+      modal.classList.remove('hidden');
+      setTimeout(() => document.getElementById('event-title').focus(), 100);
+    }
+
+    function closeEventModal() {
+      document.getElementById('event-modal').classList.add('hidden');
+    }
+
+    function setDurationFromStart(mins) {
+      const startStr = document.getElementById('event-start').value;
+      const startMin = parseTime(startStr);
+      const endMin = Math.min(1439, startMin + mins);
+      document.getElementById('event-end').value = formatTime(endMin);
+      updateDurationPreview();
+    }
+
+    function updateDurationPreview() {
+      const s = parseTime(document.getElementById('event-start').value);
+      const e = parseTime(document.getElementById('event-end').value);
+      const el = document.getElementById('event-duration-preview');
+      if (e > s) {
+        el.textContent = formatDuration(e - s);
+        el.className = 'text-[11px] font-medium text-brand-600 dark:text-brand-400';
+      } else {
+        el.textContent = '終了 > 開始 にしてください';
+        el.className = 'text-[11px] font-medium text-rose-500';
+      }
+    }
+
+    function saveEventFromModal(e) {
+      e.preventDefault();
+      const id = document.getElementById('event-id').value;
+      const title = document.getElementById('event-title').value.trim();
+      const date = document.getElementById('event-date').value;
+      const startMin = parseTime(document.getElementById('event-start').value);
+      const endMin = parseTime(document.getElementById('event-end').value);
+      const color = document.getElementById('event-color').value;
+      const memo = document.getElementById('event-memo').value.trim();
+      const completed = document.getElementById('event-completed').checked;
+
+      if (!title) return;
+      if (endMin <= startMin) {
+        showToast('終了時刻は開始時刻より後に設定してください', 'error');
+        return;
+      }
+
+      if (id) {
+        const idx = state.events.findIndex(item => item.id === id);
+        if (idx !== -1) {
+          state.events[idx] = { id, date, title, startMin, endMin, color, memo, completed };
+          showToast('予定を更新しました', 'success');
+        }
+      } else {
+        state.events.push({ id: generateId(), date, title, startMin, endMin, color, memo, completed });
+        showToast('予定を追加しました', 'success');
+      }
+
+      saveEvents();
+      closeEventModal();
+
+      // 日付を変更した場合はその日に移動
+      if (date !== state.selectedDate) {
+        selectDate(date);
+      } else {
+        renderCalendars();
+        renderSummary();
+        renderTimelineEvents();
+      }
+    }
+
+    function deleteEventFromModal() {
+      const id = document.getElementById('event-id').value;
+      if (!id) return;
+      openConfirmModal('予定の削除', 'この予定を削除してもよろしいですか？', '削除する', true, () => {
+        state.events = state.events.filter(e => e.id !== id);
+        saveEvents();
+        closeEventModal();
+        renderCalendars();
+        renderSummary();
+        renderTimelineEvents();
+        showToast('予定を削除しました');
+      });
+    }
+
+    function toggleEventComplete(e, id) {
+      e.stopPropagation();
+      const ev = state.events.find(item => item.id === id);
+      if (!ev) return;
+      ev.completed = !ev.completed;
+      saveEvents();
+      renderSummary();
+      renderTimelineEvents();
+    }
+
+    function confirmClearDay() {
+      const count = state.events.filter(e => e.date === state.selectedDate).length;
+      if (count === 0) {
+        showToast('この日に削除する予定はありません');
+        return;
+      }
+      openConfirmModal(
+        '予定の全削除',
+        `${formatDateJapanese(state.selectedDate, false)} の予定（${count}件）をすべて削除しますか？`,
+        'すべて削除',
+        true,
+        () => {
+          state.events = state.events.filter(e => e.date !== state.selectedDate);
+          saveEvents();
+          renderCalendars();
+          renderSummary();
+          renderTimelineEvents();
+          showToast(`${count}件の予定を削除しました`);
+        }
+      );
+    }
+
+    // =========================================================================
+    // 日の複製機能
+    // =========================================================================
+    function openCopyDayModal() {
+      const count = state.events.filter(e => e.date === state.selectedDate).length;
+      if (count === 0) {
+        showToast('複製する予定がありません');
+        return;
+      }
+      document.getElementById('copy-day-desc').textContent = `${formatDateJapanese(state.selectedDate, false)} の予定（${count}件）を別の日付にコピーします。`;
+      setCopyTargetOffset(1);
+      document.getElementById('copy-day-modal').classList.remove('hidden');
+    }
+
+    function closeCopyDayModal() {
+      document.getElementById('copy-day-modal').classList.add('hidden');
+    }
+
+    function setCopyTargetOffset(days) {
+      const d = parseDate(state.selectedDate);
+      d.setDate(d.getDate() + days);
+      document.getElementById('copy-target-date').value = formatDate(d);
+    }
+
+    function executeCopyDay() {
+      const targetDate = document.getElementById('copy-target-date').value;
+      if (!targetDate) return;
+      if (targetDate === state.selectedDate) {
+        showToast('コピー先には別の日付を指定してください', 'error');
+        return;
+      }
+      const mode = document.querySelector('input[name="copy-mode"]:checked').value;
+      const resetCompleted = document.getElementById('copy-reset-completed').checked;
+
+      const sourceEvents = state.events.filter(e => e.date === state.selectedDate);
+      const copied = sourceEvents.map(e => ({
+        ...e,
+        id: generateId(),
+        date: targetDate,
+        completed: resetCompleted ? false : e.completed,
+      }));
+
+      if (mode === 'replace') {
+        state.events = state.events.filter(e => e.date !== targetDate);
+      }
+      state.events.push(...copied);
+      saveEvents();
+      closeCopyDayModal();
+      selectDate(targetDate);
+      showToast(`${formatDateJapanese(targetDate, false)} に ${copied.length}件 複製しました`, 'success');
+    }
+
+    // =========================================================================
+    // テンプレート機能
+    // =========================================================================
+    function openTemplateModal() {
+      document.getElementById('template-name-input').value = '';
+      renderTemplateList();
+      document.getElementById('template-modal').classList.remove('hidden');
+    }
+
+    function closeTemplateModal() {
+      document.getElementById('template-modal').classList.add('hidden');
+    }
+
+    function saveCurrentDayAsTemplate() {
+      const name = document.getElementById('template-name-input').value.trim();
+      if (!name) {
+        showToast('テンプレート名を入力してください', 'error');
+        return;
+      }
+      const dayEvents = state.events.filter(e => e.date === state.selectedDate);
+      if (dayEvents.length === 0) {
+        showToast('保存する予定がこの日にありません', 'error');
+        return;
+      }
+
+      const items = dayEvents.map(({ title, startMin, endMin, color, memo }) => ({
+        title, startMin, endMin, color, memo
+      }));
+
+      state.templates.unshift({ id: generateId(), name, items });
+      saveTemplates();
+      document.getElementById('template-name-input').value = '';
+      renderTemplateList();
+      showToast(`テンプレート「${name}」を保存しました`, 'success');
+    }
+
+    function renderTemplateList() {
+      const list = document.getElementById('template-list');
+      if (state.templates.length === 0) {
+        list.innerHTML = `<p class="text-xs text-slate-400 dark:text-slate-500 text-center py-6">保存されたテンプレートはまだありません</p>`;
+        return;
+      }
+
+      list.innerHTML = state.templates.map(tpl => `
+        <div class="p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <div class="font-semibold text-sm text-slate-800 dark:text-slate-100 truncate">${escapeHtml(tpl.name)}</div>
+            <span class="text-[11px] text-slate-400 shrink-0 ml-2">${tpl.items.length}件</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="applyTemplate('${tpl.id}', 'append')" class="flex-1 py-1.5 px-2 rounded-xl bg-brand-50 dark:bg-brand-950/50 hover:bg-brand-100 dark:hover:bg-brand-900/60 text-brand-700 dark:text-brand-300 text-xs font-semibold transition-colors">
+              追記して適用
+            </button>
+            <button onclick="applyTemplate('${tpl.id}', 'replace')" class="flex-1 py-1.5 px-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors">
+              上書き適用
+            </button>
+            <button onclick="deleteTemplate('${tpl.id}')" class="p-1.5 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors" title="削除">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function applyTemplate(tplId, mode) {
+      const tpl = state.templates.find(t => t.id === tplId);
+      if (!tpl) return;
+
+      const exec = () => {
+        if (mode === 'replace') {
+          state.events = state.events.filter(e => e.date !== state.selectedDate);
+        }
+        const newEvents = tpl.items.map(item => ({
+          ...item,
+          id: generateId(),
+          date: state.selectedDate,
+          completed: false,
+        }));
+        state.events.push(...newEvents);
+        saveEvents();
+        closeTemplateModal();
+        renderCalendars();
+        renderSummary();
+        renderTimelineEvents();
+        showToast(`「${tpl.name}」を適用しました`, 'success');
+      };
+
+      if (mode === 'replace' && state.events.some(e => e.date === state.selectedDate)) {
+        openConfirmModal('上書き適用', `${formatDateJapanese(state.selectedDate, false)} の既存の予定を削除してテンプレートを適用しますか？`, '上書きする', true, exec);
+      } else {
+        exec();
+      }
+    }
+
+    function deleteTemplate(tplId) {
+      const tpl = state.templates.find(t => t.id === tplId);
+      if (!tpl) return;
+      openConfirmModal('テンプレートの削除', `「${tpl.name}」を削除しますか？`, '削除する', true, () => {
+        state.templates = state.templates.filter(t => t.id !== tplId);
+        saveTemplates();
+        renderTemplateList();
+        showToast('テンプレートを削除しました');
+      });
+    }
+
+    // =========================================================================
+    // JSON エクスポート / インポート
+    // =========================================================================
+    function exportJSON() {
+      const payload = {
+        app: 'MinuteFlow',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        events: state.events,
+        templates: state.templates,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `minuteflow-backup-${formatDate(new Date())}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('バックアップをエクスポートしました', 'success');
+    }
+
+    function triggerImportJSON() {
+      document.getElementById('import-file-input').click();
+    }
+
+    function handleImportJSON(e) {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (!Array.isArray(data.events)) {
+            throw new Error('無効なファイル形式です');
+          }
+          openConfirmModal(
+            'データのインポート',
+            `現在のデータをバックアップ（予定 ${data.events.length}件、テンプレート ${(data.templates || []).length}件）で上書きしますか？`,
+            'インポートする',
+            true,
+            () => {
+              state.events = data.events;
+              state.templates = Array.isArray(data.templates) ? data.templates : state.templates;
+              saveEvents();
+              saveTemplates();
+              renderAll();
+              showToast('データをインポートしました', 'success');
+            }
+          );
+        } catch (err) {
+          showToast('JSONファイルの読み込みに失敗しました', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // =========================================================================
+    // グローバルイベント＆起動
+    // =========================================================================
+    document.addEventListener('click', (e) => {
+      const menuContainer = document.getElementById('header-menu-container');
+      if (menuContainer && !menuContainer.contains(e.target)) {
+        closeHeaderMenu();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeEventModal();
+        closeCopyDayModal();
+        closeTemplateModal();
+        closeConfirmModal(false);
+        closeHeaderMenu();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      setupTimelineClickLayer();
+      renderAll();
+      updateNowLine();
+
+      // 初期表示時は現在時刻（または9:00頃）へスクロール
+      setTimeout(() => scrollToNow(false), 50);
+
+      // 現在時刻ラインを10秒ごとに更新
+      setInterval(updateNowLine, 10000);
+    });
+  </script>
+</body>
+</html>
